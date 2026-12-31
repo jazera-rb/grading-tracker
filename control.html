@@ -730,6 +730,119 @@
     .grade-cell[data-editable] {
       white-space: pre-line;
     }
+    /* Logos flanking the main title */
+    .title-with-logos {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .logo-slot {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .logo-slot img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .logo-placeholder {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.25;
+      padding: 4px;
+    }
+
+    .mode-control .logo-slot {
+      cursor: pointer;
+      border: 1.5px dashed #94a3b8;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    .mode-control .logo-slot.has-logo {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .mode-control .logo-slot:hover {
+      border-color: #0284c7;
+      background: rgba(14, 165, 233, 0.08);
+    }
+
+    .logo-remove-btn {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 38, 38, 0.92);
+      color: #ffffff;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      font-family: sans-serif;
+    }
+
+    .mode-control .logo-slot.has-logo:hover .logo-remove-btn {
+      display: flex;
+    }
+
+    .mode-live .logo-slot:not(.has-logo) {
+      display: none;
+    }
+
+    .mode-live .logo-remove-btn {
+      display: none !important;
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .logo-slot {
+        width: 50px;
+        height: 50px;
+      }
+      .title-with-logos {
+        gap: 8px;
+      }
+    }
+
+    @media print {
+      .logo-slot:not(.has-logo),
+      .logo-remove-btn {
+        display: none !important;
+      }
+      .logo-slot.has-logo {
+        border: none !important;
+        background: transparent !important;
+      }
+    }
   </style>
 </head>
 <body class="mode-control">
@@ -812,7 +925,20 @@
         </div>
 
         <div class="header-center">
-          <h1 class="sheet-title">كشف متابعة سير التصحيح والمراجعة</h1>
+          <div class="title-with-logos">
+            <div id="logoRightSlot" class="logo-slot" data-side="right" title="اضغط لإضافة أو تغيير الشعار الأيمن">
+              <img id="logoRightImg" alt="الشعار الأيمن" style="display: none;" />
+              <span id="logoRightPlaceholder" class="logo-placeholder">شعار<br />يمين</span>
+              <button id="logoRightRemove" class="logo-remove-btn" type="button" title="إزالة الشعار">×</button>
+            </div>
+            <h1 class="sheet-title">كشف متابعة سير التصحيح والمراجعة</h1>
+            <div id="logoLeftSlot" class="logo-slot" data-side="left" title="اضغط لإضافة أو تغيير الشعار الأيسر">
+              <img id="logoLeftImg" alt="الشعار الأيسر" style="display: none;" />
+              <span id="logoLeftPlaceholder" class="logo-placeholder">شعار<br />يسار</span>
+              <button id="logoLeftRemove" class="logo-remove-btn" type="button" title="إزالة الشعار">×</button>
+            </div>
+          </div>
+          <input id="logoFileInput" class="hidden-file-input" type="file" accept="image/*" />
         </div>
 
         <div id="examHeaderText" class="header-left" data-editable="examHeader">الاختبارات النهائية للفترة الدراسية الأولى
@@ -967,6 +1093,7 @@
         grades: {},
         subjects: {},
         examHeader: DEFAULT_EXAM_HEADER,
+        logos: { right: '', left: '' },
         updatedAt: null
       };
       let currentRoute = 'control';
@@ -1058,6 +1185,10 @@
               state.examHeader = (typeof parsed.examHeader === 'string' && parsed.examHeader.trim() !== '')
                 ? parsed.examHeader
                 : DEFAULT_EXAM_HEADER;
+              state.logos = {
+                right: (parsed.logos && typeof parsed.logos.right === 'string') ? parsed.logos.right : '',
+                left: (parsed.logos && typeof parsed.logos.left === 'string') ? parsed.logos.left : ''
+              };
               state.updatedAt = parsed.updatedAt || null;
               return;
             }
@@ -1122,6 +1253,18 @@
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(state.subjects[sKey])
+            }).catch(() => {});
+            fetch(FB_NODE_URL + '/updatedAt.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.updatedAt)
+            }).catch(() => {});
+          } else if (changedKey && changedKey.startsWith('logo:')) {
+            const side = changedKey.slice(5);
+            fetch(FB_NODE_URL + '/logos/' + encodeURIComponent(side) + '.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.logos[side] || '')
             }).catch(() => {});
             fetch(FB_NODE_URL + '/updatedAt.json', {
               method: 'PUT',
@@ -1214,6 +1357,13 @@
                   const sKey = msg.path.replace('/subjects/', '');
                   state.subjects[sKey] = msg.data;
                   updateTextsUI();
+                } else if (msg.path && msg.path.startsWith('/logos/')) {
+                  const side = msg.path.replace('/logos/', '');
+                  if (side === 'right' || side === 'left') {
+                    if (!state.logos) state.logos = { right: '', left: '' };
+                    state.logos[side] = typeof msg.data === 'string' ? msg.data : '';
+                    updateLogosUI();
+                  }
                 } else if (msg.path === '/examHeader' && typeof msg.data === 'string') {
                   state.examHeader = msg.data;
                   updateTextsUI();
@@ -1275,8 +1425,14 @@
         if (typeof incoming.examHeader === 'string' && incoming.examHeader.trim() !== '') {
           state.examHeader = incoming.examHeader;
         }
+        if (incoming.logos && typeof incoming.logos === 'object') {
+          if (!state.logos) state.logos = { right: '', left: '' };
+          if (typeof incoming.logos.right === 'string') state.logos.right = incoming.logos.right;
+          if (typeof incoming.logos.left === 'string') state.logos.left = incoming.logos.left;
+        }
         state.updatedAt = incoming.updatedAt || new Date().toISOString();
         updateTextsUI();
+        updateLogosUI();
         updateAllCellsUI(changedKey);
         updateTextsUI();
         updateKPIs();
@@ -1325,6 +1481,140 @@
             el.removeAttribute('contenteditable');
             el.removeAttribute('title');
           }
+        });
+      }
+
+      function updateLogosUI() {
+        const sides = [
+          { side: 'right', slotId: 'logoRightSlot', imgId: 'logoRightImg', phId: 'logoRightPlaceholder' },
+          { side: 'left', slotId: 'logoLeftSlot', imgId: 'logoLeftImg', phId: 'logoLeftPlaceholder' }
+        ];
+        sides.forEach(({ side, slotId, imgId, phId }) => {
+          const slot = document.getElementById(slotId);
+          const img = document.getElementById(imgId);
+          const ph = document.getElementById(phId);
+          const src = (state.logos && state.logos[side]) ? state.logos[side] : '';
+          if (!slot || !img || !ph) return;
+          if (src) {
+            img.src = src;
+            img.style.display = 'block';
+            ph.style.display = 'none';
+            slot.classList.add('has-logo');
+          } else {
+            img.removeAttribute('src');
+            img.style.display = 'none';
+            ph.style.display = 'block';
+            slot.classList.remove('has-logo');
+          }
+          if (currentRoute !== 'control') {
+            slot.removeAttribute('title');
+          }
+        });
+      }
+
+      function compressLogoFile(file, callback) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 220;
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl = '';
+            try {
+              dataUrl = canvas.toDataURL('image/png');
+            } catch (e) {
+              dataUrl = ev.target.result;
+            }
+            callback(dataUrl);
+          };
+          img.onerror = function () {
+            callback(ev.target.result);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function bindLogoHandlers() {
+        const input = document.getElementById('logoFileInput');
+        if (!input) return;
+        let pendingSide = null;
+
+        function openPicker(side) {
+          if (currentRoute !== 'control') return;
+          pendingSide = side;
+          input.value = '';
+          input.click();
+        }
+
+        const rightSlot = document.getElementById('logoRightSlot');
+        const leftSlot = document.getElementById('logoLeftSlot');
+        const rightRem = document.getElementById('logoRightRemove');
+        const leftRem = document.getElementById('logoLeftRemove');
+
+        if (rightSlot) {
+          rightSlot.addEventListener('click', (e) => {
+            if (e.target.closest('.logo-remove-btn')) return;
+            openPicker('right');
+          });
+        }
+        if (leftSlot) {
+          leftSlot.addEventListener('click', (e) => {
+            if (e.target.closest('.logo-remove-btn')) return;
+            openPicker('left');
+          });
+        }
+        if (rightRem) {
+          rightRem.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentRoute !== 'control') return;
+            state.logos.right = '';
+            saveAndBroadcast('logo:right');
+            updateLogosUI();
+            updateTimestampUI();
+            showToast('تمت إزالة الشعار الأيمن');
+          });
+        }
+        if (leftRem) {
+          leftRem.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentRoute !== 'control') return;
+            state.logos.left = '';
+            saveAndBroadcast('logo:left');
+            updateLogosUI();
+            updateTimestampUI();
+            showToast('تمت إزالة الشعار الأيسر');
+          });
+        }
+
+        input.addEventListener('change', function () {
+          const file = input.files && input.files[0];
+          if (!file || !pendingSide) return;
+          const side = pendingSide;
+          pendingSide = null;
+          compressLogoFile(file, function (dataUrl) {
+            if (!state.logos) state.logos = { right: '', left: '' };
+            state.logos[side] = dataUrl;
+            saveAndBroadcast('logo:' + side);
+            updateLogosUI();
+            updateTimestampUI();
+            showToast(side === 'right' ? 'تم تحديث الشعار الأيمن' : 'تم تحديث الشعار الأيسر');
+          });
         });
       }
 
@@ -1576,6 +1866,7 @@
         // Re-sync from localStorage when switching tabs
         loadState();
         updateTextsUI();
+        updateLogosUI();
         updateAllCellsUI(null);
         updateKPIs();
         updateTimestampUI();
@@ -1793,6 +2084,8 @@
       loadState();
       renderTable();
       bindEditableHandlers();
+      bindLogoHandlers();
+      updateLogosUI();
       setRoute(getRouteFromHash(), false);
       connectFirebase();
     })();
