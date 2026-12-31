@@ -703,22 +703,53 @@
         print-color-adjust: exact;
       }
     }
-    /* Display-only live view: hide all top control bars & buttons */
+    /* Editable text fields in Control Mode */
+    .mode-control [data-editable] {
+      cursor: text;
+      border-radius: 4px;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-control [data-editable]:hover {
+      box-shadow: inset 0 0 0 1.5px dashed #0284c7;
+      background-color: rgba(14, 165, 233, 0.08);
+    }
+
+    .mode-control [data-editable]:focus {
+      outline: none;
+      box-shadow: inset 0 0 0 2px #0ea5e9;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    .header-left[data-editable] {
+      padding: 6px 10px;
+      white-space: pre-line;
+    }
+
+    .grade-cell[data-editable] {
+      white-space: pre-line;
+    }
+
+    /* Display-only live view: hide top app bar, keep clean KPI + progress bar strip */
     .app-bar,
-    .status-strip,
+    .mode-desc,
     .color-popover,
     .modal-backdrop {
       display: none !important;
     }
 
-    .workspace {
-      padding: 18px 16px 24px;
+    .status-strip {
       justify-content: center;
-      min-height: 100vh;
     }
 
-    .sheet-card {
-      margin: auto;
+    .kpi-row {
+      justify-content: center;
+    }
+
+    .workspace {
+      padding: 18px 16px 24px;
+      min-height: 100vh;
     }
   </style>
 </head>
@@ -733,7 +764,6 @@
         <button id="tabLive" class="route-btn active-live" type="button">
           📺 العرض المباشر
         </button>
-
       </nav>
     </div>
 
@@ -803,10 +833,8 @@
           <h1 class="sheet-title">كشف متابعة سير التصحيح والمراجعة</h1>
         </div>
 
-        <div class="header-left">
-          الاختبارات النهائية للفترة الدراسية الأولى<br />
-          1448هـ
-        </div>
+        <div id="examHeaderText" class="header-left" data-editable="examHeader">الاختبارات النهائية للفترة الدراسية الأولى
+1448هـ</div>
       </div>
 
       <div class="table-wrap">
@@ -950,8 +978,13 @@
 
       const TOTAL_CELLS = GRADES.reduce((sum, g) => sum + g.subjects.length * COLUMNS.length, 0);
 
+      const DEFAULT_EXAM_HEADER = 'الاختبارات النهائية للفترة الدراسية الأولى\n1448هـ';
+
       let state = {
         cells: {},
+        grades: {},
+        subjects: {},
+        examHeader: DEFAULT_EXAM_HEADER,
         updatedAt: null
       };
       let currentRoute = 'control';
@@ -985,21 +1018,64 @@
         return map;
       }
 
+      function buildDefaultGrades() {
+        const map = {};
+        GRADES.forEach((grade) => {
+          map[grade.id] = grade.id === 'g1' ? 'أول\nثانوي' : grade.name;
+        });
+        return map;
+      }
+
+      function buildDefaultSubjects() {
+        const map = {};
+        GRADES.forEach((grade) => {
+          grade.subjects.forEach((subject, sIdx) => {
+            map[`${grade.id}_${sIdx}`] = subject;
+          });
+        });
+        return map;
+      }
+
       function loadState() {
         const defaults = buildDefaultCells();
+        const defGrades = buildDefaultGrades();
+        const defSubjects = buildDefaultSubjects();
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.cells && typeof parsed.cells === 'object') {
-              const merged = { ...defaults };
-              Object.keys(defaults).forEach((key) => {
-                const v = parsed.cells[key];
-                if (v === 'red' || v === 'yellow' || v === 'green') {
-                  merged[key] = v;
-                }
-              });
-              state.cells = merged;
+            if (parsed && typeof parsed === 'object') {
+              const mergedCells = { ...defaults };
+              if (parsed.cells && typeof parsed.cells === 'object') {
+                Object.keys(defaults).forEach((key) => {
+                  const v = parsed.cells[key];
+                  if (v === 'red' || v === 'yellow' || v === 'green') {
+                    mergedCells[key] = v;
+                  }
+                });
+              }
+              const mergedGrades = { ...defGrades };
+              if (parsed.grades && typeof parsed.grades === 'object') {
+                Object.keys(defGrades).forEach((gId) => {
+                  if (typeof parsed.grades[gId] === 'string' && parsed.grades[gId].trim() !== '') {
+                    mergedGrades[gId] = parsed.grades[gId];
+                  }
+                });
+              }
+              const mergedSubjects = { ...defSubjects };
+              if (parsed.subjects && typeof parsed.subjects === 'object') {
+                Object.keys(defSubjects).forEach((sKey) => {
+                  if (typeof parsed.subjects[sKey] === 'string' && parsed.subjects[sKey].trim() !== '') {
+                    mergedSubjects[sKey] = parsed.subjects[sKey];
+                  }
+                });
+              }
+              state.cells = mergedCells;
+              state.grades = mergedGrades;
+              state.subjects = mergedSubjects;
+              state.examHeader = (typeof parsed.examHeader === 'string' && parsed.examHeader.trim() !== '')
+                ? parsed.examHeader
+                : DEFAULT_EXAM_HEADER;
               state.updatedAt = parsed.updatedAt || null;
               return;
             }
@@ -1008,6 +1084,9 @@
           // Safe fallback to in-memory state if storage is blocked
         }
         state.cells = defaults;
+        state.grades = defGrades;
+        state.subjects = defSubjects;
+        state.examHeader = DEFAULT_EXAM_HEADER;
         state.updatedAt = null;
       }
 
@@ -1043,7 +1122,42 @@
       function pushToFirebase(changedKey) {
         if (!FB_NODE_URL) return;
         try {
-          if (changedKey && changedKey !== 'ALL') {
+          if (changedKey && changedKey.startsWith('grade:')) {
+            const gId = changedKey.slice(6);
+            fetch(FB_NODE_URL + '/grades/' + encodeURIComponent(gId) + '.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.grades[gId])
+            }).catch(() => {});
+            fetch(FB_NODE_URL + '/updatedAt.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.updatedAt)
+            }).catch(() => {});
+          } else if (changedKey && changedKey.startsWith('subject:')) {
+            const sKey = changedKey.slice(8);
+            fetch(FB_NODE_URL + '/subjects/' + encodeURIComponent(sKey) + '.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.subjects[sKey])
+            }).catch(() => {});
+            fetch(FB_NODE_URL + '/updatedAt.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.updatedAt)
+            }).catch(() => {});
+          } else if (changedKey === 'examHeader') {
+            fetch(FB_NODE_URL + '/examHeader.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.examHeader)
+            }).catch(() => {});
+            fetch(FB_NODE_URL + '/updatedAt.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.updatedAt)
+            }).catch(() => {});
+          } else if (changedKey && changedKey !== 'ALL') {
             fetch(FB_NODE_URL + '/cells/' + encodeURIComponent(changedKey) + '.json', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
@@ -1110,6 +1224,17 @@
                   updateAllCellsUI(key);
                   updateKPIs();
                   updateTimestampUI();
+                } else if (msg.path && msg.path.startsWith('/grades/') && typeof msg.data === 'string') {
+                  const gId = msg.path.replace('/grades/', '');
+                  state.grades[gId] = msg.data;
+                  updateTextsUI();
+                } else if (msg.path && msg.path.startsWith('/subjects/') && typeof msg.data === 'string') {
+                  const sKey = msg.path.replace('/subjects/', '');
+                  state.subjects[sKey] = msg.data;
+                  updateTextsUI();
+                } else if (msg.path === '/examHeader' && typeof msg.data === 'string') {
+                  state.examHeader = msg.data;
+                  updateTextsUI();
                 } else if (msg.path === '/updatedAt' && msg.data) {
                   state.updatedAt = msg.data;
                   updateTimestampUI();
@@ -1141,21 +1266,149 @@
       }
 
       function applyExternalState(incoming, changedKey) {
-        if (!incoming || !incoming.cells) return;
-        const defaults = buildDefaultCells();
-        Object.keys(defaults).forEach((key) => {
-          const v = incoming.cells[key];
-          if (v === 'red' || v === 'yellow' || v === 'green') {
-            state.cells[key] = v;
-          }
-        });
+        if (!incoming) return;
+        if (incoming.cells) {
+          const defaults = buildDefaultCells();
+          Object.keys(defaults).forEach((key) => {
+            const v = incoming.cells[key];
+            if (v === 'red' || v === 'yellow' || v === 'green') {
+              state.cells[key] = v;
+            }
+          });
+        }
+        if (incoming.grades && typeof incoming.grades === 'object') {
+          Object.keys(incoming.grades).forEach((gId) => {
+            if (typeof incoming.grades[gId] === 'string' && incoming.grades[gId].trim() !== '') {
+              state.grades[gId] = incoming.grades[gId];
+            }
+          });
+        }
+        if (incoming.subjects && typeof incoming.subjects === 'object') {
+          Object.keys(incoming.subjects).forEach((sKey) => {
+            if (typeof incoming.subjects[sKey] === 'string' && incoming.subjects[sKey].trim() !== '') {
+              state.subjects[sKey] = incoming.subjects[sKey];
+            }
+          });
+        }
+        if (typeof incoming.examHeader === 'string' && incoming.examHeader.trim() !== '') {
+          state.examHeader = incoming.examHeader;
+        }
         state.updatedAt = incoming.updatedAt || new Date().toISOString();
+        updateTextsUI();
         updateAllCellsUI(changedKey);
+        updateTextsUI();
         updateKPIs();
         updateTimestampUI();
-        if (currentRoute === 'live' && changedKey) {
-          showToast('تم تحديث الحالة مباشرة من واجهة التحكم');
+      }
+
+      function updateTextsUI() {
+        const isCtrl = currentRoute === 'control';
+        const headerEl = document.getElementById('examHeaderText');
+        if (headerEl) {
+          if (document.activeElement !== headerEl) {
+            headerEl.textContent = state.examHeader || DEFAULT_EXAM_HEADER;
+          }
+          if (isCtrl) {
+            headerEl.setAttribute('contenteditable', 'true');
+            headerEl.title = 'اضغط لتعديل عبارة الاختبار والتاريخ';
+          } else {
+            headerEl.removeAttribute('contenteditable');
+            headerEl.removeAttribute('title');
+          }
         }
+
+        document.querySelectorAll('.grade-cell[data-grade-id]').forEach((el) => {
+          const gId = el.dataset.gradeId;
+          if (document.activeElement !== el) {
+            el.textContent = state.grades[gId] || '';
+          }
+          if (isCtrl) {
+            el.setAttribute('contenteditable', 'true');
+            el.title = 'اضغط لتعديل اسم الصف';
+          } else {
+            el.removeAttribute('contenteditable');
+            el.removeAttribute('title');
+          }
+        });
+
+        document.querySelectorAll('.subject-cell[data-subject-key]').forEach((el) => {
+          const sKey = el.dataset.subjectKey;
+          if (document.activeElement !== el) {
+            el.textContent = state.subjects[sKey] || '';
+          }
+          if (isCtrl) {
+            el.setAttribute('contenteditable', 'true');
+            el.title = 'اضغط لتعديل اسم المادة';
+          } else {
+            el.removeAttribute('contenteditable');
+            el.removeAttribute('title');
+          }
+        });
+      }
+
+      function bindEditableHandlers() {
+        let editTimer = null;
+
+        function commitEdit(el) {
+          if (currentRoute !== 'control') return;
+          const val = (el.innerText || '').trim();
+          if (!val) {
+            updateTextsUI();
+            return;
+          }
+          if (el.id === 'examHeaderText') {
+            if (state.examHeader === val) return;
+            state.examHeader = val;
+            saveAndBroadcast('examHeader');
+          } else if (el.dataset.gradeId) {
+            const gId = el.dataset.gradeId;
+            if (state.grades[gId] === val) return;
+            state.grades[gId] = val;
+            saveAndBroadcast('grade:' + gId);
+          } else if (el.dataset.subjectKey) {
+            const sKey = el.dataset.subjectKey;
+            if (state.subjects[sKey] === val) return;
+            state.subjects[sKey] = val;
+            saveAndBroadcast('subject:' + sKey);
+          }
+          updateTimestampUI();
+        }
+
+        function onInput(e) {
+          const el = e.target.closest('[data-editable]');
+          if (!el || currentRoute !== 'control') return;
+          clearTimeout(editTimer);
+          editTimer = setTimeout(() => commitEdit(el), 450);
+        }
+
+        function onBlur(e) {
+          const el = e.target.closest('[data-editable]');
+          if (!el || currentRoute !== 'control') return;
+          clearTimeout(editTimer);
+          commitEdit(el);
+        }
+
+        function onKeydown(e) {
+          const el = e.target.closest('[data-editable]');
+          if (!el || currentRoute !== 'control') return;
+          // For single-line subject cells, Enter commits & blurs cleanly
+          if (el.dataset.subjectKey && e.key === 'Enter') {
+            e.preventDefault();
+            el.blur();
+          }
+        }
+
+        const headerEl = document.getElementById('examHeaderText');
+        if (headerEl) {
+          headerEl.addEventListener('input', onInput);
+          headerEl.addEventListener('blur', onBlur);
+          headerEl.addEventListener('keydown', onKeydown);
+        }
+
+        const tbody = document.getElementById('tableBody');
+        tbody.addEventListener('input', onInput);
+        tbody.addEventListener('blur', onBlur, true);
+        tbody.addEventListener('keydown', onKeydown);
       }
 
       function formatTime(isoString) {
@@ -1194,13 +1447,26 @@
               const gradeTd = document.createElement('td');
               gradeTd.className = 'grade-cell';
               gradeTd.rowSpan = grade.subjects.length;
-              gradeTd.innerHTML = grade.displayHtml;
+              gradeTd.dataset.gradeId = grade.id;
+              gradeTd.dataset.editable = 'grade';
+              gradeTd.textContent = state.grades[grade.id] || grade.name;
+              if (currentRoute === 'control') {
+                gradeTd.setAttribute('contenteditable', 'true');
+                gradeTd.title = 'اضغط لتعديل اسم الصف';
+              }
               tr.appendChild(gradeTd);
             }
 
+            const sKey = `${grade.id}_${sIdx}`;
             const subjTd = document.createElement('td');
             subjTd.className = 'subject-cell';
-            subjTd.textContent = subject;
+            subjTd.dataset.subjectKey = sKey;
+            subjTd.dataset.editable = 'subject';
+            subjTd.textContent = state.subjects[sKey] || subject;
+            if (currentRoute === 'control') {
+              subjTd.setAttribute('contenteditable', 'true');
+              subjTd.title = 'اضغط لتعديل اسم المادة';
+            }
             tr.appendChild(subjTd);
 
             COLUMNS.forEach((col) => {
@@ -1325,6 +1591,7 @@
 
         // Re-sync from localStorage when switching tabs
         loadState();
+        updateTextsUI();
         updateAllCellsUI(null);
         updateKPIs();
         updateTimestampUI();
@@ -1474,8 +1741,8 @@
       window.addEventListener('resize', closePopover);
       window.addEventListener('scroll', closePopover, { passive: true });
 
-      // tabControl is a direct link to control.html
-      document.getElementById('tabLive').addEventListener('click', () => setRoute('live', true));
+      // No control button on live view
+      // tabLive is a direct link to live.html
 
       window.addEventListener('hashchange', function () {
         setRoute(getRouteFromHash(), false);
@@ -1497,8 +1764,7 @@
       });
 
       document.getElementById('copyLinkBtn').addEventListener('click', function () {
-        const controlUrl = new URL('control.html', window.location.href).href;
-        copyText(controlUrl);
+        copyText(window.location.href);
       });
 
       document.getElementById('printBtn').addEventListener('click', function () {
@@ -1541,6 +1807,7 @@
       // Initial Boot
       loadState();
       renderTable();
+      bindEditableHandlers();
       setRoute(getRouteFromHash(), false);
       connectFirebase();
     })();
