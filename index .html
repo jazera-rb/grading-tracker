@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كشف متابعة سير التصحيح والمراجعة — ثانوية الجزيرة بالرياض</title>
+  <style>
+    :root {
+      --header-blue: #92cddc;
+      --header-blue-dark: #7ab8c9;
+      --status-red: #ff0000;
+      --status-red-hover: #e00000;
+      --status-yellow: #ffff00;
+      --status-yellow-hover: #e6e600;
+      --status-green: #92d050;
+      --status-green-hover: #7cb93d;
+      --bg-page: #f1f5f9;
+      --bg-bar: #0f172a;
+      --border-sheet: #111827;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Traditional Arabic", "Sakkal Majalla", "Segoe UI", Tahoma, "Arabic Typesetting", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.4;
+    }
+
+    /* Top App Bar (Route Navigation & Live Controls) */
+    .app-bar {
+      background: var(--bg-bar);
+      color: #f8fafc;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .app-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-left: 6px;
+    }
+
+    .route-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .route-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .route-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .route-btn.active {
+      background: #0ea5e9;
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(14, 165, 233, 0.45);
+    }
+
+    .route-btn.active-live {
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(16, 185, 129, 0.45);
+    }
+
+    .action-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .action-btn.danger:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .sync-time {
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    /* Main Container */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 32px;
+      gap: 14px;
+    }
+
+    /* Mode Info Strip & KPI Summary */
+    .status-strip {
+      width: 100%;
+      max-width: 1200px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 10px 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .mode-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-desc strong {
+      color: var(--text-main);
+    }
+
+    .route-pill {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      direction: ltr;
+      font-family: Consolas, Monaco, monospace;
+    }
+
+    .kpi-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+    }
+
+    .kpi-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      display: inline-block;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .progress-seg {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    /* Official Sheet Card */
+    .sheet-card {
+      width: 100%;
+      max-width: 1200px;
+      background: #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.1);
+      padding: 26px 28px 34px;
+    }
+
+    /* Sheet Header matching uploaded image */
+    .sheet-header {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .header-right {
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 600;
+      line-height: 1.65;
+      color: #000000;
+    }
+
+    .header-center {
+      text-align: center;
+    }
+
+    .sheet-title {
+      display: inline-block;
+      background-color: var(--header-blue);
+      color: #000000;
+      font-size: 1.75rem;
+      font-weight: 700;
+      padding: 4px 18px;
+      line-height: 1.45;
+    }
+
+    .header-left {
+      text-align: center;
+      font-size: 1.18rem;
+      font-weight: 600;
+      line-height: 1.65;
+      color: #000000;
+    }
+
+    /* Table Wrapper for Mobile Scrolling */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Main Table matching the exact double border & grid */
+    .tracker-table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 4px double #000000;
+      table-layout: fixed;
+    }
+
+    .tracker-table th,
+    .tracker-table td {
+      border: 1px solid #000000;
+      text-align: center;
+      vertical-align: middle;
+      color: #000000;
+    }
+
+    .tracker-table thead th {
+      background-color: var(--header-blue);
+      font-size: 1.18rem;
+      font-weight: 700;
+      padding: 8px 6px;
+      height: 44px;
+      border-bottom: 2px solid #000000;
+    }
+
+    /* Grade column (rightmost in RTL) */
+    .col-grade {
+      width: 13%;
+    }
+
+    /* Subject column */
+    .col-subject {
+      width: 13%;
+    }
+
+    /* 6 Status columns equal width */
+    .col-status {
+      width: 12.333%;
+    }
+
+    .grade-cell {
+      background-color: var(--header-blue);
+      font-size: 1.32rem;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-left: 1px solid #000000;
+    }
+
+    .subject-cell {
+      background-color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 3px 6px;
+      height: 29px;
+      white-space: nowrap;
+    }
+
+    /* Section divider between grades */
+    .grade-divider td {
+      border-top: 2px solid #000000;
+    }
+
+    /* Status Cells */
+    .status-cell {
+      height: 31px;
+      padding: 2px 4px;
+      position: relative;
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      user-select: none;
+      transition: background-color 0.22s ease, color 0.22s ease, transform 0.1s ease;
+    }
+
+    .status-cell.red {
+      background-color: var(--status-red);
+      color: #ffffff;
+    }
+
+    .status-cell.yellow {
+      background-color: var(--status-yellow);
+      color: #000000;
+    }
+
+    .status-cell.green {
+      background-color: var(--status-green);
+      color: #000000;
+    }
+
+    /* Interactive state (Control Mode) */
+    .mode-control .status-cell {
+      cursor: pointer;
+    }
+
+    .mode-control .status-cell:hover {
+      filter: brightness(0.92);
+      box-shadow: inset 0 0 0 2px #0f172a;
+      z-index: 2;
+    }
+
+    .mode-control .status-cell:focus-visible {
+      outline: 3px solid #0ea5e9;
+      outline-offset: -3px;
+      z-index: 3;
+    }
+
+    .mode-control .status-cell.active-cell {
+      box-shadow: inset 0 0 0 3px #0f172a;
+      z-index: 4;
+    }
+
+    /* Live flash animation on cell change */
+    @keyframes flashUpdate {
+      0% { transform: scale(1); box-shadow: inset 0 0 0 4px #ffffff; }
+      50% { transform: scale(1.02); box-shadow: inset 0 0 0 4px #0f172a; }
+      100% { transform: scale(1); box-shadow: none; }
+    }
+
+    .status-cell.just-updated {
+      animation: flashUpdate 0.65s ease;
+      z-index: 5;
+    }
+
+    /* Legend matching uploaded image */
+    .sheet-legend {
+      margin-top: 48px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 64px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #000000;
+    }
+
+    .legend-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid #000000;
+      display: inline-block;
+    }
+
+    .legend-circle.red { background-color: var(--status-red); }
+    .legend-circle.yellow { background-color: var(--status-yellow); }
+    .legend-circle.green { background-color: var(--status-green); }
+
+    /* Color Picker Popover */
+    .color-popover {
+      position: fixed;
+      z-index: 200;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24);
+      padding: 10px;
+      width: 230px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .color-popover.open {
+      display: flex;
+    }
+
+    .popover-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      padding: 2px 6px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 2px;
+      text-align: center;
+    }
+
+    .color-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #0f172a;
+      transition: all 0.15s ease;
+    }
+
+    .color-option:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    .color-option.selected {
+      border-color: #0f172a;
+      background: #f1f5f9;
+    }
+
+    .option-right {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid #0f172a;
+      flex-shrink: 0;
+    }
+
+    .swatch.green { background: var(--status-green); }
+    .swatch.yellow { background: var(--status-yellow); }
+    .swatch.red { background: var(--status-red); }
+
+    .option-sub {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    /* Reset Confirmation Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 16px;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+      text-align: center;
+    }
+
+    .modal-box h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .modal-box p {
+      font-size: 0.9rem;
+      color: #475569;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-modal {
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+
+    .btn-modal-cancel {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-modal-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 400;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .sheet-header {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .sheet-title {
+        font-size: 1.35rem;
+      }
+      .header-right,
+      .header-left {
+        font-size: 1rem;
+      }
+      .sheet-card {
+        padding: 16px 12px 24px;
+      }
+      .sheet-legend {
+        gap: 28px;
+        margin-top: 28px;
+      }
+      .legend-item {
+        font-size: 1.05rem;
+      }
+    }
+
+    @media print {
+      .app-bar,
+      .status-strip,
+      .toast,
+      .color-popover,
+      .modal-backdrop {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+      .workspace {
+        padding: 0;
+      }
+      .sheet-card {
+        box-shadow: none;
+        padding: 10px;
+      }
+      .status-cell,
+      .grade-cell,
+      .tracker-table thead th,
+      .sheet-title,
+      .legend-circle {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="mode-control">
+  <!-- Top App Navigation Bar -->
+  <header class="app-bar">
+    <div class="app-bar-group">
+      <div class="brand-tag">
+        <span>📋 متابعة التصحيح</span>
+      </div>
+      <nav class="route-tabs" aria-label="التبديل بين الواجهتين">
+        <button id="tabControl" class="route-btn active" type="button">
+          🎛️ واجهة التحكم
+        </button>
+        <button id="tabLive" class="route-btn" type="button">
+          📺 العرض المباشر
+        </button>
+      </nav>
+    </div>
+
+    <div class="app-bar-group">
+      <span id="liveBadge" class="live-badge" style="display: none;">
+        <span class="pulse-dot"></span>
+        بث مباشر
+      </span>
+      <span id="cloudStatusBadge" class="sync-time" style="background: rgba(255,255,255,0.1); padding: 3px 9px; border-radius: 999px; color: #e2e8f0;">💻 مزامنة محلية</span>
+      <span id="lastUpdatedLabel" class="sync-time">آخر تحديث: —</span>
+      <button id="copyLinkBtn" class="action-btn" type="button">
+        🔗 نسخ رابط العرض المباشر
+      </button>
+      <button id="fullscreenBtn" class="action-btn" type="button" style="display: none;">
+        ⛶ ملء الشاشة
+      </button>
+      <button id="printBtn" class="action-btn" type="button">
+        🖨️ طباعة
+      </button>
+      <button id="resetBtn" class="action-btn danger" type="button">
+        ↺ إعادة تعيين الكل للأحمر
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Status & Mode Info Bar -->
+    <section class="status-strip" aria-label="ملخص الحالة">
+      <div class="mode-desc">
+        <span id="modeMessage"><strong>الواجهة الأولى (التحكم):</strong> اضغط على أي مستطيل لاختيار لونه (أخضر، أصفر، أو أحمر).</span>
+        <span id="routeBadge" class="route-pill">#/control</span>
+      </div>
+
+      <div class="kpi-row">
+        <span class="kpi-chip">
+          <span class="kpi-dot" style="background: var(--status-green);"></span>
+          تم التنفيذ: <span id="countGreen">0</span>
+        </span>
+        <span class="kpi-chip">
+          <span class="kpi-dot" style="background: var(--status-yellow);"></span>
+          تحت الإجراء: <span id="countYellow">0</span>
+        </span>
+        <span class="kpi-chip">
+          <span class="kpi-dot" style="background: var(--status-red);"></span>
+          لم ينفذ: <span id="countRed">96</span>
+        </span>
+      </div>
+
+      <div class="progress-wrap" aria-label="نسبة الإنجاز">
+        <div id="barGreen" class="progress-seg" style="width: 0%; background: var(--status-green);"></div>
+        <div id="barYellow" class="progress-seg" style="width: 0%; background: var(--status-yellow);"></div>
+        <div id="barRed" class="progress-seg" style="width: 100%; background: var(--status-red);"></div>
+      </div>
+    </section>
+
+    <!-- Official Printable & Live Sheet -->
+    <section class="sheet-card" aria-label="كشف متابعة سير التصحيح والمراجعة">
+      <div class="sheet-header">
+        <div class="header-right">
+          المملكة العربية السعودية<br />
+          وزارة التعليم<br />
+          الإدارة العامة للتعليم بمنطقة الرياض<br />
+          ثانوية الجزيرة بالرياض
+        </div>
+
+        <div class="header-center">
+          <h1 class="sheet-title">كشف متابعة سير التصحيح والمراجعة</h1>
+        </div>
+
+        <div class="header-left">
+          الاختبارات النهائية للفترة الدراسية الأولى<br />
+          1448هـ
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="tracker-table" id="trackerTable">
+          <colgroup>
+            <col class="col-grade" />
+            <col class="col-subject" />
+            <col class="col-status" />
+            <col class="col-status" />
+            <col class="col-status" />
+            <col class="col-status" />
+            <col class="col-status" />
+            <col class="col-status" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>الصف</th>
+              <th>المادة</th>
+              <th>التصحيح</th>
+              <th>المراجعة</th>
+              <th>الرصد</th>
+              <th>المطابقة</th>
+              <th>الحفظ</th>
+              <th>ملاحظات</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="sheet-legend" aria-label="مفتاح الألوان">
+        <div class="legend-item">
+          <span>لم ينفذ</span>
+          <span class="legend-circle red" aria-hidden="true"></span>
+        </div>
+        <div class="legend-item">
+          <span>تحت الإجراء</span>
+          <span class="legend-circle yellow" aria-hidden="true"></span>
+        </div>
+        <div class="legend-item">
+          <span>تم التنفيذ</span>
+          <span class="legend-circle green" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating 3-Color Picker Popover -->
+  <div id="colorPopover" class="color-popover" role="dialog" aria-label="اختر حالة المستطيل">
+    <div id="popoverTitle" class="popover-title">اختر اللون</div>
+    <button type="button" class="color-option" data-color="green">
+      <span class="option-right">
+        <span class="swatch green"></span>
+        <span>اللون الأخضر</span>
+      </span>
+      <span class="option-sub">تم التنفيذ</span>
+    </button>
+    <button type="button" class="color-option" data-color="yellow">
+      <span class="option-right">
+        <span class="swatch yellow"></span>
+        <span>اللون الأصفر</span>
+      </span>
+      <span class="option-sub">تحت الاجراء</span>
+    </button>
+    <button type="button" class="color-option" data-color="red">
+      <span class="option-right">
+        <span class="swatch red"></span>
+        <span>اللون الأحمر</span>
+      </span>
+      <span class="option-sub">لم يتم التنفيذ</span>
+    </button>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <h3 id="resetModalTitle">إعادة تعيين جميع المستطيلات؟</h3>
+      <p>سيتم إرجاع جميع الخلايا (96 خلية) إلى اللون الأحمر (لم ينفذ) وتحديث واجهة العرض المباشر فوراً.</p>
+      <div class="modal-actions">
+        <button id="cancelResetBtn" class="btn-modal btn-modal-cancel" type="button">إلغاء</button>
+        <button id="confirmResetBtn" class="btn-modal btn-modal-danger" type="button">تأكيد الإعادة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // =====================================================================
+      // إعداد المزامنة السحابية بين الأجهزة (Firebase Realtime Database)
+      // الصق رابط قاعدة البيانات من Firebase بين علامتي التنصيص بالأسفل
+      // مثال: "https://my-school-12345-default-rtdb.firebaseio.com"
+      // إذا تُرك فارغاً فستعمل المزامنة تلقائياً على نفس الجهاز والمتصفح فقط.
+      // =====================================================================
+      const FIREBASE_DB_URL = "";
+
+      const STORAGE_KEY = 'aljazirah_grading_tracker_v1';
+      const CHANNEL_NAME = 'aljazirah_grading_tracker_channel';
+      const CLEAN_FB_URL = (FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+      const FB_NODE_URL = CLEAN_FB_URL && CLEAN_FB_URL.startsWith('https://')
+        ? CLEAN_FB_URL + '/aljazirah_grading_tracker'
+        : '';
+
+      const COLUMNS = [
+        { id: 'correction', label: 'التصحيح' },
+        { id: 'review', label: 'المراجعة' },
+        { id: 'recording', label: 'الرصد' },
+        { id: 'matching', label: 'المطابقة' },
+        { id: 'saving', label: 'الحفظ' },
+        { id: 'notes', label: 'ملاحظات' }
+      ];
+
+      const GRADES = [
+        {
+          id: 'g1',
+          name: 'أول ثانوي',
+          displayHtml: 'أول<br />ثانوي',
+          subjects: ['الرياضيات', 'اللغة انجليزية', 'الاحياء', 'الكفايات اللغوية', 'الكيمياء']
+        },
+        {
+          id: 'g2',
+          name: 'ثاني ثانوي',
+          displayHtml: 'ثاني ثانوي',
+          subjects: ['الرياضيات', 'اللغة انجليزية', 'الكيمياء', 'الكفايات اللغوية', 'الفيزياء', 'الأحياء']
+        },
+        {
+          id: 'g3',
+          name: 'ثالث ثانوي',
+          displayHtml: 'ثالث ثانوي',
+          subjects: ['الرياضيات', 'اللغة انجليزية', 'الكيمياء', 'علوم الأرض والفضاء', 'الفيزياء']
+        }
+      ];
+
+      const COLOR_LABELS = {
+        green: 'تم التنفيذ',
+        yellow: 'تحت الاجراء',
+        red: 'لم يتم التنفيذ'
+      };
+
+      const TOTAL_CELLS = GRADES.reduce((sum, g) => sum + g.subjects.length * COLUMNS.length, 0);
+
+      let state = {
+        cells: {},
+        updatedAt: null
+      };
+      let currentRoute = 'control';
+      let activeCellKey = null;
+      let channel = null;
+      let fbSource = null;
+
+      try {
+        if ('BroadcastChannel' in window) {
+          channel = new BroadcastChannel(CHANNEL_NAME);
+          channel.onmessage = function (event) {
+            if (event && event.data && event.data.type === 'STATE_UPDATE') {
+              applyExternalState(event.data.payload, event.data.changedKey);
+            }
+          };
+        }
+      } catch (e) {
+        channel = null;
+      }
+
+      // Build initial all-red state map
+      function buildDefaultCells() {
+        const map = {};
+        GRADES.forEach((grade) => {
+          grade.subjects.forEach((subject, sIdx) => {
+            COLUMNS.forEach((col) => {
+              map[`${grade.id}_${sIdx}_${col.id}`] = 'red';
+            });
+          });
+        });
+        return map;
+      }
+
+      function loadState() {
+        const defaults = buildDefaultCells();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.cells && typeof parsed.cells === 'object') {
+              const merged = { ...defaults };
+              Object.keys(defaults).forEach((key) => {
+                const v = parsed.cells[key];
+                if (v === 'red' || v === 'yellow' || v === 'green') {
+                  merged[key] = v;
+                }
+              });
+              state.cells = merged;
+              state.updatedAt = parsed.updatedAt || null;
+              return;
+            }
+          }
+        } catch (e) {
+          // Safe fallback to in-memory state if storage is blocked
+        }
+        state.cells = defaults;
+        state.updatedAt = null;
+      }
+
+      function saveAndBroadcast(changedKey) {
+        state.updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+        if (channel) {
+          try {
+            channel.postMessage({
+              type: 'STATE_UPDATE',
+              payload: state,
+              changedKey: changedKey || null
+            });
+          } catch (e) {
+            // Ignore BroadcastChannel errors
+          }
+        }
+        pushToFirebase(changedKey);
+      }
+
+      function setCloudBadge(text, bgColor, textColor) {
+        const el = document.getElementById('cloudStatusBadge');
+        if (!el) return;
+        el.textContent = text;
+        el.style.background = bgColor || 'rgba(255,255,255,0.1)';
+        el.style.color = textColor || '#e2e8f0';
+      }
+
+      function pushToFirebase(changedKey) {
+        if (!FB_NODE_URL) return;
+        try {
+          if (changedKey && changedKey !== 'ALL') {
+            fetch(FB_NODE_URL + '/cells/' + encodeURIComponent(changedKey) + '.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.cells[changedKey])
+            }).catch(() => {});
+            fetch(FB_NODE_URL + '/updatedAt.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state.updatedAt)
+            }).catch(() => {});
+          } else {
+            fetch(FB_NODE_URL + '.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state)
+            }).catch(() => {});
+          }
+        } catch (e) {
+          // Safe fallback if network is unavailable
+        }
+      }
+
+      function connectFirebase() {
+        if (!FB_NODE_URL) {
+          setCloudBadge('💻 مزامنة محلية', 'rgba(255,255,255,0.12)', '#e2e8f0');
+          return;
+        }
+        setCloudBadge('⏳ جاري الاتصال بـ Firebase...', 'rgba(245,158,11,0.22)', '#fde68a');
+
+        // Initial fetch
+        fetch(FB_NODE_URL + '.json')
+          .then((res) => res.json())
+          .then((data) => {
+            if (data && data.cells) {
+              applyExternalState(data, null);
+            } else {
+              // Initialize DB with default all-red state on first run
+              pushToFirebase('ALL');
+            }
+            setCloudBadge('🟢 متصل بـ Firebase', 'rgba(16,185,129,0.22)', '#6ee7b7');
+          })
+          .catch(() => {
+            setCloudBadge('⚠️ تعذّر الاتصال السحابي', 'rgba(239,68,68,0.25)', '#fecaca');
+          });
+
+        // Live streaming via Server-Sent Events (instant cross-device updates)
+        if ('EventSource' in window) {
+          try {
+            if (fbSource) fbSource.close();
+            fbSource = new EventSource(FB_NODE_URL + '.json');
+            fbSource.addEventListener('open', function () {
+              setCloudBadge('🟢 متصل بـ Firebase', 'rgba(16,185,129,0.22)', '#6ee7b7');
+            });
+            fbSource.addEventListener('put', function (event) {
+              try {
+                const msg = JSON.parse(event.data);
+                if (!msg) return;
+                if (msg.path === '/' && msg.data && msg.data.cells) {
+                  applyExternalState(msg.data, null);
+                } else if (msg.path && msg.path.startsWith('/cells/') && (msg.data === 'red' || msg.data === 'yellow' || msg.data === 'green')) {
+                  const key = msg.path.replace('/cells/', '');
+                  state.cells[key] = msg.data;
+                  state.updatedAt = new Date().toISOString();
+                  updateAllCellsUI(key);
+                  updateKPIs();
+                  updateTimestampUI();
+                } else if (msg.path === '/updatedAt' && msg.data) {
+                  state.updatedAt = msg.data;
+                  updateTimestampUI();
+                }
+              } catch (e) {}
+            });
+            fbSource.addEventListener('patch', function (event) {
+              try {
+                const msg = JSON.parse(event.data);
+                if (msg && msg.data && msg.path === '/cells') {
+                  Object.keys(msg.data).forEach((k) => {
+                    const v = msg.data[k];
+                    if (v === 'red' || v === 'yellow' || v === 'green') {
+                      state.cells[k] = v;
+                    }
+                  });
+                  state.updatedAt = new Date().toISOString();
+                  updateAllCellsUI(null);
+                  updateKPIs();
+                  updateTimestampUI();
+                }
+              } catch (e) {}
+            });
+            fbSource.addEventListener('error', function () {
+              setCloudBadge('⚠️ انقطع الاتصال مؤقتاً', 'rgba(245,158,11,0.22)', '#fde68a');
+            });
+          } catch (e) {}
+        }
+      }
+
+      function applyExternalState(incoming, changedKey) {
+        if (!incoming || !incoming.cells) return;
+        const defaults = buildDefaultCells();
+        Object.keys(defaults).forEach((key) => {
+          const v = incoming.cells[key];
+          if (v === 'red' || v === 'yellow' || v === 'green') {
+            state.cells[key] = v;
+          }
+        });
+        state.updatedAt = incoming.updatedAt || new Date().toISOString();
+        updateAllCellsUI(changedKey);
+        updateKPIs();
+        updateTimestampUI();
+        if (currentRoute === 'live' && changedKey) {
+          showToast('تم تحديث الحالة مباشرة من واجهة التحكم');
+        }
+      }
+
+      function formatTime(isoString) {
+        if (!isoString) return '—';
+        try {
+          const d = new Date(isoString);
+          return d.toLocaleTimeString('ar-SA', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
+        } catch (e) {
+          return 'الآن';
+        }
+      }
+
+      function updateTimestampUI() {
+        const el = document.getElementById('lastUpdatedLabel');
+        if (el) {
+          el.textContent = 'آخر تحديث: ' + formatTime(state.updatedAt);
+        }
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+
+        GRADES.forEach((grade, gIdx) => {
+          grade.subjects.forEach((subject, sIdx) => {
+            const tr = document.createElement('tr');
+            if (gIdx > 0 && sIdx === 0) {
+              tr.className = 'grade-divider';
+            }
+
+            if (sIdx === 0) {
+              const gradeTd = document.createElement('td');
+              gradeTd.className = 'grade-cell';
+              gradeTd.rowSpan = grade.subjects.length;
+              gradeTd.innerHTML = grade.displayHtml;
+              tr.appendChild(gradeTd);
+            }
+
+            const subjTd = document.createElement('td');
+            subjTd.className = 'subject-cell';
+            subjTd.textContent = subject;
+            tr.appendChild(subjTd);
+
+            COLUMNS.forEach((col) => {
+              const key = `${grade.id}_${sIdx}_${col.id}`;
+              const color = state.cells[key] || 'red';
+              const td = document.createElement('td');
+              td.className = `status-cell ${color}`;
+              td.textContent = COLOR_LABELS[color];
+              td.dataset.key = key;
+              td.dataset.grade = grade.name;
+              td.dataset.subject = subject;
+              td.dataset.col = col.label;
+              td.setAttribute('role', 'button');
+              td.setAttribute('tabindex', currentRoute === 'control' ? '0' : '-1');
+              td.setAttribute(
+                'aria-label',
+                `${grade.name} - ${subject} - ${col.label}: ${COLOR_LABELS[color]}`
+              );
+              td.title = currentRoute === 'control'
+                ? `${subject} (${col.label}) — اضغط للتغيير`
+                : `${subject} (${col.label}): ${COLOR_LABELS[color]}`;
+              tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+          });
+        });
+
+        updateKPIs();
+        updateTimestampUI();
+      }
+
+      function updateAllCellsUI(flashKey) {
+        const cells = document.querySelectorAll('.status-cell');
+        cells.forEach((td) => {
+          const key = td.dataset.key;
+          const color = state.cells[key] || 'red';
+          const prevColor = td.classList.contains('green')
+            ? 'green'
+            : td.classList.contains('yellow')
+              ? 'yellow'
+              : 'red';
+
+          td.classList.remove('red', 'yellow', 'green');
+          td.classList.add(color);
+          td.textContent = COLOR_LABELS[color];
+          td.setAttribute('tabindex', currentRoute === 'control' ? '0' : '-1');
+          td.setAttribute(
+            'aria-label',
+            `${td.dataset.grade} - ${td.dataset.subject} - ${td.dataset.col}: ${COLOR_LABELS[color]}`
+          );
+          td.title = currentRoute === 'control'
+            ? `${td.dataset.subject} (${td.dataset.col}) — اضغط للتغيير`
+            : `${td.dataset.subject} (${td.dataset.col}): ${COLOR_LABELS[color]}`;
+
+          if (flashKey === key || (flashKey === 'ALL' && prevColor !== color)) {
+            td.classList.remove('just-updated');
+            void td.offsetWidth;
+            td.classList.add('just-updated');
+          }
+        });
+      }
+
+      function updateKPIs() {
+        let green = 0;
+        let yellow = 0;
+        let red = 0;
+
+        Object.values(state.cells).forEach((val) => {
+          if (val === 'green') green++;
+          else if (val === 'yellow') yellow++;
+          else red++;
+        });
+
+        document.getElementById('countGreen').textContent = green;
+        document.getElementById('countYellow').textContent = yellow;
+        document.getElementById('countRed').textContent = red;
+
+        const gPct = TOTAL_CELLS ? (green / TOTAL_CELLS) * 100 : 0;
+        const yPct = TOTAL_CELLS ? (yellow / TOTAL_CELLS) * 100 : 0;
+        const rPct = TOTAL_CELLS ? (red / TOTAL_CELLS) * 100 : 100;
+
+        document.getElementById('barGreen').style.width = gPct.toFixed(2) + '%';
+        document.getElementById('barYellow').style.width = yPct.toFixed(2) + '%';
+        document.getElementById('barRed').style.width = rPct.toFixed(2) + '%';
+      }
+
+      // Routing logic (#/control and #/live)
+      function getRouteFromHash() {
+        const h = (window.location.hash || '').toLowerCase();
+        if (h === '#/live' || h === '#live') return 'live';
+        return 'control';
+      }
+
+      function setRoute(route, updateHash) {
+        currentRoute = route === 'live' ? 'live' : 'control';
+        if (updateHash) {
+          try {
+            window.location.hash = currentRoute === 'live' ? '#/live' : '#/control';
+          } catch (e) {
+            // Ignore hash errors in restricted iframes
+          }
+        }
+        closePopover();
+
+        const isLive = currentRoute === 'live';
+        document.body.classList.toggle('mode-live', isLive);
+        document.body.classList.toggle('mode-control', !isLive);
+
+        const tabControl = document.getElementById('tabControl');
+        const tabLive = document.getElementById('tabLive');
+        tabControl.classList.toggle('active', !isLive);
+        tabLive.classList.toggle('active-live', isLive);
+
+        document.getElementById('liveBadge').style.display = isLive ? 'inline-flex' : 'none';
+        document.getElementById('resetBtn').style.display = isLive ? 'none' : 'inline-flex';
+        document.getElementById('fullscreenBtn').style.display = isLive ? 'inline-flex' : 'none';
+        document.getElementById('copyLinkBtn').textContent = isLive
+          ? '🔗 نسخ رابط واجهة التحكم'
+          : '🔗 نسخ رابط العرض المباشر';
+
+        document.getElementById('routeBadge').textContent = isLive ? '#/live' : '#/control';
+        document.getElementById('modeMessage').innerHTML = isLive
+          ? '<strong>الواجهة الثانية (العرض المباشر):</strong> للقراءة فقط — تتحدث تلقائياً وفورياً مع أي تغيير في واجهة التحكم.'
+          : '<strong>الواجهة الأولى (التحكم):</strong> اضغط على أي مستطيل لاختيار لونه (أخضر، أصفر، أو أحمر).';
+
+        // Re-sync from localStorage when switching tabs
+        loadState();
+        updateAllCellsUI(null);
+        updateKPIs();
+        updateTimestampUI();
+      }
+
+      // Popover Logic
+      const popover = document.getElementById('colorPopover');
+      const popoverTitle = document.getElementById('popoverTitle');
+
+      function openPopoverForCell(td) {
+        if (currentRoute !== 'control') return;
+        closePopover();
+
+        activeCellKey = td.dataset.key;
+        td.classList.add('active-cell');
+
+        const currentColor = state.cells[activeCellKey] || 'red';
+        popoverTitle.textContent = `${td.dataset.grade} • ${td.dataset.subject} (${td.dataset.col})`;
+
+        popover.querySelectorAll('.color-option').forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.color === currentColor);
+        });
+
+        popover.classList.add('open');
+
+        // Position near clicked cell with viewport clamping
+        const rect = td.getBoundingClientRect();
+        const popW = popover.offsetWidth || 230;
+        const popH = popover.offsetHeight || 190;
+        const margin = 10;
+
+        let left = rect.left + rect.width / 2 - popW / 2;
+        left = Math.max(margin, Math.min(window.innerWidth - popW - margin, left));
+
+        let top = rect.bottom + 8;
+        if (top + popH > window.innerHeight - margin) {
+          top = rect.top - popH - 8;
+        }
+        top = Math.max(margin, Math.min(window.innerHeight - popH - margin, top));
+
+        popover.style.left = left + 'px';
+        popover.style.top = top + 'px';
+      }
+
+      function closePopover() {
+        popover.classList.remove('open');
+        if (activeCellKey) {
+          const prev = document.querySelector(`.status-cell[data-key="${activeCellKey}"]`);
+          if (prev) prev.classList.remove('active-cell');
+          activeCellKey = null;
+        }
+      }
+
+      function applyColorToActive(color) {
+        if (!activeCellKey || currentRoute !== 'control') return;
+        const key = activeCellKey;
+        state.cells[key] = color;
+        saveAndBroadcast(key);
+        updateAllCellsUI(key);
+        updateKPIs();
+        updateTimestampUI();
+        closePopover();
+        showToast(`تم تغيير اللون إلى: ${COLOR_LABELS[color]}`);
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      // Clipboard helper
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('تم نسخ الرابط بنجاح'),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('تم نسخ الرابط بنجاح');
+        } catch (e) {
+          showToast('تعذّر نسخ الرابط تلقائياً');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Event Listeners
+      document.getElementById('tableBody').addEventListener('click', function (e) {
+        const cell = e.target.closest('.status-cell');
+        if (!cell) return;
+        if (currentRoute !== 'control') return;
+        e.stopPropagation();
+        if (activeCellKey === cell.dataset.key && popover.classList.contains('open')) {
+          closePopover();
+        } else {
+          openPopoverForCell(cell);
+        }
+      });
+
+      document.getElementById('tableBody').addEventListener('keydown', function (e) {
+        if (currentRoute !== 'control') return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          const cell = e.target.closest('.status-cell');
+          if (!cell) return;
+          e.preventDefault();
+          openPopoverForCell(cell);
+        }
+      });
+
+      popover.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const opt = e.target.closest('.color-option');
+        if (!opt) return;
+        applyColorToActive(opt.dataset.color);
+      });
+
+      document.addEventListener('click', function () {
+        closePopover();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closePopover();
+          document.getElementById('resetModal').classList.remove('open');
+        }
+      });
+
+      window.addEventListener('resize', closePopover);
+      window.addEventListener('scroll', closePopover, { passive: true });
+
+      document.getElementById('tabControl').addEventListener('click', () => setRoute('control', true));
+      document.getElementById('tabLive').addEventListener('click', () => setRoute('live', true));
+
+      window.addEventListener('hashchange', function () {
+        setRoute(getRouteFromHash(), false);
+      });
+
+      // Cross-tab live sync via localStorage storage event
+      window.addEventListener('storage', function (e) {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            const incoming = JSON.parse(e.newValue);
+            applyExternalState(incoming, null);
+            if (currentRoute === 'live') {
+              showToast('تم استلام تحديث مباشر');
+            }
+          } catch (err) {
+            // Ignore malformed payload
+          }
+        }
+      });
+
+      document.getElementById('copyLinkBtn').addEventListener('click', function () {
+        const targetHash = currentRoute === 'live' ? '#/control' : '#/live';
+        const baseUrl = window.location.href.split('#')[0];
+        copyText(baseUrl + targetHash);
+      });
+
+      document.getElementById('printBtn').addEventListener('click', function () {
+        closePopover();
+        window.print();
+      });
+
+      document.getElementById('fullscreenBtn').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // Reset modal
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        closePopover();
+        resetModal.classList.add('open');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', function () {
+        resetModal.classList.remove('open');
+      });
+      resetModal.addEventListener('click', function (e) {
+        if (e.target === resetModal) resetModal.classList.remove('open');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', function () {
+        state.cells = buildDefaultCells();
+        saveAndBroadcast('ALL');
+        updateAllCellsUI('ALL');
+        updateKPIs();
+        updateTimestampUI();
+        resetModal.classList.remove('open');
+        showToast('تمت إعادة تعيين جميع المستطيلات إلى اللون الأحمر');
+      });
+
+      // Initial Boot
+      loadState();
+      renderTable();
+      setRoute(getRouteFromHash(), false);
+      connectFirebase();
+    })();
+  </script>
+</body>
+</html>
