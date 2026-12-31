@@ -703,6 +703,23 @@
         print-color-adjust: exact;
       }
     }
+    /* Display-only live view: hide all top control bars & buttons */
+    .app-bar,
+    .status-strip,
+    .color-popover,
+    .modal-backdrop {
+      display: none !important;
+    }
+
+    .workspace {
+      padding: 18px 16px 24px;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .sheet-card {
+      margin: auto;
+    }
   </style>
 </head>
 <body class="mode-live">
@@ -716,9 +733,7 @@
         <button id="tabLive" class="route-btn active-live" type="button">
           📺 العرض المباشر
         </button>
-        <a id="tabControl" class="route-btn" href="control.html" target="_blank" rel="noopener">
-          🎛️ فتح التحكم ↗
-        </a>
+
       </nav>
     </div>
 
@@ -1293,10 +1308,8 @@
         document.body.classList.toggle('mode-live', isLive);
         document.body.classList.toggle('mode-control', !isLive);
 
-        const tabControl = document.getElementById('tabControl');
         const tabLive = document.getElementById('tabLive');
-        tabControl.classList.toggle('active', !isLive);
-        tabLive.classList.toggle('active-live', isLive);
+        if (tabLive) tabLive.classList.toggle('active-live', isLive);
 
         document.getElementById('liveBadge').style.display = isLive ? 'inline-flex' : 'none';
         document.getElementById('resetBtn').style.display = isLive ? 'none' : 'inline-flex';
